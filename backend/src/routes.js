@@ -6,9 +6,9 @@ const { authenticate, requireAdmin, authenticateEtl } = require('./middleware');
 
 const router = express.Router();
 const asyncRoute = (fn) => (req, res, next) => Promise.resolve(fn(req, res, next)).catch(next);
-const event = (client, type, id, payload) => client.query(
+const event = (client, type, id, payload, eventType = type) => client.query(
   'INSERT INTO event_outbox (aggregate_type, aggregate_id, event_type, payload) VALUES ($1,$2,$3,$4)',
-  [type, id, type, JSON.stringify(payload)]
+  [type, id, eventType, JSON.stringify(payload)]
 );
 
 router.post('/auth/register', asyncRoute(async (req, res) => {
@@ -89,7 +89,7 @@ router.post('/cart/items', authenticate, asyncRoute(async (req, res) => {
       [cart.rows[0].id, product_id, qty, p.rows[0].current_price]
     );
     await client.query('UPDATE carts SET updated_at=NOW() WHERE id=$1', [cart.rows[0].id]);
-    await event(client, 'cart', cart.rows[0].id, { cart_id: cart.rows[0].id, user_id: req.user.id, product_id, quantity: qty, event_type: 'add_to_cart' });
+    await event(client, 'cart', cart.rows[0].id, { cart_id: cart.rows[0].id, user_id: req.user.id, product_id, quantity: qty }, 'cart.item_added');
     await client.query('COMMIT');
     res.status(201).json({ success: true, cart_id: cart.rows[0].id });
   } catch (e) { await client.query('ROLLBACK'); throw e; }
@@ -122,7 +122,7 @@ router.post('/orders', authenticate, asyncRoute(async (req, res) => {
     await client.query("INSERT INTO payments(order_id,status,amount,provider,method) VALUES($1,'succeeded',$2,'demo','simulated')", [order.rows[0].id, subtotal.toFixed(2)]);
     await client.query("INSERT INTO shipments(order_id,status) VALUES($1,'pending')", [order.rows[0].id]);
     await client.query("UPDATE carts SET status='converted',updated_at=NOW() WHERE id=$1", [cart.rows[0].id]);
-    await event(client, 'order', order.rows[0].id, { order_id: order.rows[0].id, user_id: req.user.id, total_amount: subtotal, status: 'placed' });
+    await event(client, 'order', order.rows[0].id, { order_id: order.rows[0].id, user_id: req.user.id, total_amount: subtotal, status: 'placed' }, 'order.placed');
     await client.query('COMMIT');
     res.status(201).json({ success: true, order: order.rows[0] });
   } catch (e) { await client.query('ROLLBACK'); throw e; }
@@ -168,7 +168,7 @@ router.patch('/admin/shipments/:id', authenticate, requireAdmin, asyncRoute(asyn
     const s = await client.query('UPDATE shipments SET status=$1,delivered_at=CASE WHEN $1=\'delivered\' THEN NOW() ELSE delivered_at END WHERE id=$2 RETURNING *', [status, req.params.id]);
     if (!s.rowCount) throw Object.assign(new Error('Shipment not found'), { status: 404 });
     await client.query('INSERT INTO shipment_events(shipment_id,status,location,notes) VALUES($1,$2,$3,$4)', [req.params.id,status,location || null,notes || null]);
-    await event(client,'shipment',req.params.id,{shipment_id:req.params.id,status,location:location || null});
+    await event(client,'shipment',req.params.id,{shipment_id:req.params.id,status,location:location || null},'shipment.status_changed');
     await client.query('COMMIT');
     res.json({ success: true, shipment: s.rows[0] });
   } catch(e) { await client.query('ROLLBACK'); throw e; }
@@ -185,7 +185,7 @@ router.patch('/admin/products/:id/price', authenticate, requireAdmin, asyncRoute
     if (!p.rowCount) throw Object.assign(new Error('Product not found'), { status: 404 });
     await client.query('UPDATE products SET current_price=$1 WHERE id=$2', [price,p.rows[0].id]);
     await client.query('INSERT INTO price_history(product_id,old_price,new_price,reason,changed_by) VALUES($1,$2,$3,$4,$5)', [p.rows[0].id,p.rows[0].current_price,price,req.body.reason || 'admin_update',req.user.id]);
-    await event(client,'product',p.rows[0].id,{product_id:p.rows[0].id,old_price:p.rows[0].current_price,new_price:price});
+    await event(client,'product',p.rows[0].id,{product_id:p.rows[0].id,old_price:p.rows[0].current_price,new_price:price},'product.price_changed');
     await client.query('COMMIT');
     res.json({ success: true, product_id:p.rows[0].id,current_price:price });
   } catch(e) { await client.query('ROLLBACK'); throw e; }
