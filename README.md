@@ -24,6 +24,19 @@ A demo e-commerce OLTP application designed to generate realistic orders, cart, 
 
 Requirements: Node.js 20+, PostgreSQL 15+.
 
+### Start the frontend
+
+```bash
+cd frontend
+cp .env.example .env
+npm install
+npm run dev
+```
+
+Set `VITE_API_BASE_URL` to the backend URL. Vite runs on port 5173 by default.
+
+### Start the backend and database
+
 1. Create a database named `commerce_db`.
 2. Apply schema and sample data:
 
@@ -68,4 +81,4 @@ Store the token in a Databricks secret scope; do not hardcode it in notebooks. U
 
 ## Important limitations
 
-The customer-facing React UI and initial admin controls are implemented. AWS deployment, S3 media upload, comprehensive automated tests, production-grade payment integration, and the full Databricks Bronze/Silver/Gold pipeline remain separate implementation/deployment tasks. Checkout is a simulation only; do not use it to accept real payments. Checkout payment is simulated and must not be used to accept real money.
+The React storefront and initial admin controls are implemented. AWS deployment, S3 media upload, comprehensive automated tests, production-grade payment integration, and the full Databricks Bronze/Silver/Gold pipeline remain separate implementation/deployment tasks. Checkout is a simulation only; do not use it to accept real payments. Checkout payment is simulated and must not be used to accept real money.
