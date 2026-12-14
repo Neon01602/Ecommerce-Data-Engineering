@@ -139,7 +139,24 @@ router.get('/orders/:id', authenticate, asyncRoute(async (req, res) => {
   if (!r.rowCount) return res.status(404).json({ success: false, message: 'Order not found' });
   const items = await db.query('SELECT product_name,quantity,unit_price,line_total FROM order_items WHERE order_id=$1', [req.params.id]);
   const shipment = await db.query('SELECT * FROM shipments WHERE order_id=$1', [req.params.id]);
-  res.json({ success: true, order: r.rows[0], items: items.rows, shipment: shipment.rows[0] || null });
+  const shipmentEvents = shipment.rowCount ? await db.query('SELECT status,location,notes,event_at FROM shipment_events WHERE shipment_id=$1 ORDER BY event_at DESC', [shipment.rows[0].id]) : { rows: [] };
+  res.json({ success: true, order: r.rows[0], items: items.rows, shipment: shipment.rows[0] || null, shipment_events: shipmentEvents.rows });
+}));
+
+router.get('/admin/orders', authenticate, requireAdmin, asyncRoute(async (_req, res) => {
+  const r = await db.query(`SELECT o.id,o.user_id,u.full_name,u.email,o.status,o.total_amount,o.currency,o.created_at,
+    s.id AS shipment_id,s.status AS shipment_status,s.tracking_number,s.carrier
+    FROM orders o JOIN users u ON u.id=o.user_id LEFT JOIN shipments s ON s.order_id=o.id
+    ORDER BY o.created_at DESC LIMIT 200`);
+  res.json({ success: true, data: r.rows });
+}));
+
+router.get('/admin/shipments', authenticate, requireAdmin, asyncRoute(async (_req, res) => {
+  const r = await db.query(`SELECT s.id,s.order_id,s.status,s.carrier,s.tracking_number,s.estimated_delivery_at,
+    s.delivered_at,s.created_at,u.full_name,u.email
+    FROM shipments s JOIN orders o ON o.id=s.order_id JOIN users u ON u.id=o.user_id
+    ORDER BY s.created_at DESC LIMIT 200`);
+  res.json({ success: true, data: r.rows });
 }));
 
 router.get('/admin/summary', authenticate, requireAdmin, asyncRoute(async (_req, res) => {
