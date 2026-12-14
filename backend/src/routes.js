@@ -130,7 +130,7 @@ router.post('/orders', authenticate, asyncRoute(async (req, res) => {
 }));
 
 router.get('/orders', authenticate, asyncRoute(async (req, res) => {
-  const r = await db.query('SELECT id,status,subtotal,discount_amount,total_amount,currency,created_at,updated_at FROM orders WHERE user_id=$1 ORDER BY created_at DESC LIMIT 100', [req.user.id]);
+  const r = await db.query('SELECT o.id,o.status,o.subtotal,o.discount_amount,o.total_amount,o.currency,o.created_at,o.updated_at,s.status AS shipment_status,s.tracking_number FROM orders o LEFT JOIN shipments s ON s.order_id=o.id WHERE o.user_id=$1 ORDER BY o.created_at DESC LIMIT 100', [req.user.id]);
   res.json({ success: true, data: r.rows });
 }));
 
