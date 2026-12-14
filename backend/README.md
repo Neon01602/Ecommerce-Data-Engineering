@@ -23,7 +23,7 @@ API runs at `http://localhost:4000`; health check: `GET /health`.
 - `GET /api/products`, `GET /api/categories`
 - `GET /api/cart`, `POST /api/cart/items`
 - `POST /api/orders`, `GET /api/orders`, `GET /api/orders/:id`
-- Admin: `GET /api/admin/summary`, `PATCH /api/admin/inventory/:productId`, `PATCH /api/admin/shipments/:id`, `PATCH /api/admin/products/:id/price`
+- Admin: `GET /api/admin/summary`, `GET /api/admin/orders`, `GET /api/admin/shipments`, `PATCH /api/admin/inventory/:productId`, `PATCH /api/admin/shipments/:id`, `PATCH /api/admin/products/:id/price`
 - ETL: `GET /api/etl/:entity`
 
 ## ETL extraction contract
