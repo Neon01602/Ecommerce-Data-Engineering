@@ -4,7 +4,7 @@ A demo e-commerce OLTP application designed to generate realistic orders, cart, 
 
 ## Architecture
 
-- **Frontend:** React customer storefront and admin dashboard (next implementation phase).
+- **Frontend:** React + Vite customer storefront, authentication, shopping bag, order history and admin dashboard.
 - **Backend:** Node.js + Express REST API.
 - **OLTP database:** PostgreSQL locally and AWS RDS PostgreSQL when deployed.
 - **Object storage:** Amazon S3 for product images (integration planned).
@@ -16,7 +16,7 @@ A demo e-commerce OLTP application designed to generate realistic orders, cart, 
 
 - `database/schema.sql` — relational schema, constraints, indexes and updated_at triggers.
 - `database/seed.sql` — sample categories, products and inventory.
-- `backend/` — Express API, authentication, business endpoints and ETL extraction routes.
+- `frontend/` — responsive React + Vite storefront and admin dashboard.\n- `backend/` — Express API, authentication, business endpoints and ETL extraction routes.
 - `databricks/api_incremental_extract.py` — starter notebook code for paginated API extraction.
 - `docs/architecture.md` — architecture and incremental extraction design.
 
@@ -68,4 +68,4 @@ Store the token in a Databricks secret scope; do not hardcode it in notebooks. U
 
 ## Important limitations
 
-This is an initial backend foundation, not yet a complete production application. The React frontend, S3 upload integration, deployment automation, comprehensive automated tests, and full Databricks Bronze/Silver/Gold pipeline remain to be implemented. Checkout payment is simulated and must not be used to accept real money.
+The customer-facing React UI and initial admin controls are implemented. AWS deployment, S3 media upload, comprehensive automated tests, production-grade payment integration, and the full Databricks Bronze/Silver/Gold pipeline remain separate implementation/deployment tasks. Checkout is a simulation only; do not use it to accept real payments. Checkout payment is simulated and must not be used to accept real money.
