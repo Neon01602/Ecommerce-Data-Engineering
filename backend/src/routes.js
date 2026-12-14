@@ -170,9 +170,16 @@ router.get('/admin/summary', authenticate, requireAdmin, asyncRoute(async (_req,
 router.patch('/admin/inventory/:productId', authenticate, requireAdmin, asyncRoute(async (req, res) => {
   const qty = Number(req.body.quantity_available);
   if (!Number.isInteger(qty) || qty < 0) return res.status(400).json({ success: false, message: 'quantity_available must be a non-negative integer' });
-  const r = await db.query('UPDATE inventory SET quantity_available=$1 WHERE product_id=$2 RETURNING *', [qty, req.params.productId]);
-  if (!r.rowCount) return res.status(404).json({ success: false, message: 'Inventory record not found' });
-  res.json({ success: true, inventory: r.rows[0] });
+  const client = await db.connect();
+  try {
+    await client.query('BEGIN');
+    const r = await client.query('UPDATE inventory SET quantity_available=$1 WHERE product_id=$2 RETURNING *', [qty, req.params.productId]);
+    if (!r.rowCount) throw Object.assign(new Error('Inventory record not found'), { status: 404 });
+    await event(client, 'inventory', r.rows[0].id, { inventory_id: r.rows[0].id, product_id: req.params.productId, quantity_available: qty }, 'inventory.quantity_changed');
+    await client.query('COMMIT');
+    res.json({ success: true, inventory: r.rows[0] });
+  } catch (e) { await client.query('ROLLBACK'); throw e; }
+  finally { client.release(); }
 }));
 
 router.patch('/admin/shipments/:id', authenticate, requireAdmin, asyncRoute(async (req, res) => {
